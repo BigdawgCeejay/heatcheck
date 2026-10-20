@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HeatCheck</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="HeatCheck — set the vibe, keep the heat. Build DJ sets by BPM, key, genre, artist, clean/explicit, vocal/instrumental and remixes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <defs><linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff2e45"/><stop offset=".55" stop-color="#ff5a1f"/><stop offset="1" stop-color="#ffb21e"/></linearGradient></defs>
+        <path d="M8 34a16 16 0 0 1 32 0" fill="none" stroke="#3a2b24" stroke-width="4" stroke-linecap="round"/>
+        <path d="M8 34a16 16 0 0 1 26.5-12" fill="none" stroke="url(#fl)" stroke-width="4" stroke-linecap="round"/>
+        <path d="M24 12c4 5 7 8 7 13a7 7 0 0 1-14 0c0-3 1.5-5 3.5-7 0 2.5 1 4 2.5 4.5C22 18.5 22.5 15 24 12z" fill="url(#fl)"/>
+        <circle cx="24" cy="34" r="2.6" fill="#f7ede6"/>
+      </svg>
+      <div>
+        <div class="wordmark">Heat<span>Check</span></div>
+        <div class="tagline">Set the vibe. Keep the heat.</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="pill" title="Using the built-in sample library until a streaming service is connected"><span class="dot"></span>Demo mode</span>
+      <label class="switch" for="cleanMode"><input type="checkbox" id="cleanMode" role="switch">Clean Mode</label>
+    </div>
+  </header>
+
+  <div class="services" id="services" aria-label="Streaming services">
+    <span class="label">Your services</span>
+  </div>
+
+  <section class="shot" aria-labelledby="shotTitle">
+    <h2 id="shotTitle">Call Your Shot</h2>
+    <p class="sub">Say what the night needs. HeatCheck pulls the tracks and orders them so every blend stays hot.</p>
+    <div class="shot-row">
+      <textarea id="shotInput" rows="2" placeholder="e.g. 2000s R&amp;B and hip-hop, 90–105 BPM, clean only, 45 minutes"></textarea>
+      <button class="btn fire" id="shotBtn">Call it</button>
+    </div>
+    <div class="examples" id="examples"></div>
+    <div class="shot-status" id="shotStatus"></div>
+  </section>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="crateTitle">
+      <div class="card-head">
+        <h3 id="crateTitle">The Crate</h3>
+        <span class="count" id="libCount"></span>
+      </div>
+      <details class="filters" id="filterBox" open>
+        <summary>Filters <span class="caret" id="filterSummary"></span></summary>
+        <div class="fbody">
+          <div class="frow">
+            <div class="flabel"><span>BPM range</span><span class="mono" id="bpmLabel"></span></div>
+            <div class="bpm-inputs">
+              <input type="number" id="bpmMin" min="60" max="180" aria-label="Minimum BPM">
+              <input type="range" id="bpmMinR" min="60" max="180" aria-label="Minimum BPM slider">
+              <input type="range" id="bpmMaxR" min="60" max="180" aria-label="Maximum BPM slider">
+              <input type="number" id="bpmMax" min="60" max="180" aria-label="Maximum BPM">
+            </div>
+          </div>
+          <div class="frow"><div class="flabel"><span>Genre</span></div><div class="toggles" id="genreToggles"></div></div>
+          <div class="frow">
+            <div class="flabel"><span>Key (Camelot)</span><button class="btn ghost small" id="keyClear" type="button">Any key</button></div>
+            <div class="camelot" id="camelot"></div>
+          </div>
+          <div class="two">
+            <div class="frow"><div class="flabel"><span>Vocals</span></div><div class="seg" id="segVocal"></div></div>
+            <div class="frow"><div class="flabel"><span>Lyrics</span></div><div class="seg" id="segExplicit"></div></div>
+            <div class="frow"><div class="flabel"><span>Version</span></div><div class="seg" id="segVersion"></div></div>
+            <div class="frow"><div class="flabel"><span>Decade</span></div><div class="toggles" id="decadeToggles"></div></div>
+          </div>
+          <div class="two">
+            <div class="frow"><label class="flabel" for="artistIn"><span>Artist</span></label><input class="text-in" id="artistIn" list="artistList" placeholder="Any artist"><datalist id="artistList"></datalist></div>
+            <div class="frow"><label class="flabel" for="remixerIn"><span>Remixer</span></label><input class="text-in" id="remixerIn" list="remixerList" placeholder="Any remixer"><datalist id="remixerList"></datalist></div>
+          </div>
+          <div class="frow"><div class="flabel"><span>Service</span></div><div class="toggles" id="sourceToggles"></div></div>
+          <div class="frow">
+            <div class="flabel"><span>Saved presets</span></div>
+            <div class="preset-row" id="presetRow"></div>
+          </div>
+        </div>
+      </details>
+      <div class="lib-tools">
+        <input class="text-in" id="search" type="search" placeholder="Search title or artist" aria-label="Search library">
+        <select id="sortBy" aria-label="Sort library">
+          <option value="bpm">Sort: BPM</option>
+          <option value="key">Sort: Key</option>
+          <option value="title">Sort: Title</option>
+          <option value="artist">Sort: Artist</option>
+          <option value="year">Sort: Year</option>
+        </select>
+        <button class="btn small" id="resetFilters" type="button">Reset filters</button>
+        <button class="btn small" id="addAll" type="button">Add all shown</button>
+      </div>
+      <div class="lib" id="lib" role="list"></div>
+    </section>
+
+    <section class="card" aria-labelledby="setTitle">
+      <div class="card-head">
+        <h3 id="setTitle">The Set</h3>
+        <span class="count" id="setCount"></span>
+      </div>
+      <div class="set-meta">
+        <label for="setName">Set name<input id="setName" value="Friday Warm-Up"></label>
+        <label for="setTag">Event<select id="setTag"><option>Club</option><option>Wedding</option><option>Party</option><option>Corporate</option><option>School</option></select></label>
+        <label for="setTarget">Target length<select id="setTarget"><option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>1 hr</option><option value="90">1.5 hr</option><option value="120">2 hr</option></select></label>
+      </div>
+      <div class="meter">
+        <div class="meter-top"><span>Length <b id="lenNow">0:00</b> of <b id="lenTarget">60:00</b></span><span class="heatscore" id="heatScore"></span></div>
+        <div class="bar"><i id="lenBar"></i></div>
+      </div>
+      <div class="set-tools">
+        <button class="btn" id="fixFlow" type="button">🔥 Fix the Flow</button>
+        <button class="btn" id="exportBtn" type="button">Send / Export</button>
+        <button class="btn" id="saveSet" type="button">Save set</button>
+        <button class="btn ghost" id="clearSet" type="button">Clear</button>
+      </div>
+      <ol class="set-list" id="setList"></ol>
+      <div class="lists">
+        <h4>Must-play</h4><div class="toggles" id="mustList"></div>
+        <h4>Do-not-play</h4><div class="toggles" id="dnpList"></div>
+      </div>
+      <div class="saved"><h4>Saved sets</h4><div id="savedList" style="display:grid;gap:8px"></div></div>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <span>HeatCheck demo · sample library of 51 tracks; BPM and key values are approximate.</span>
+    <span>Transitions are "Still Hot" when BPM is within 6 (half/double time counts) and keys sit next to each other on the Camelot wheel.</span>
+  </footer>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <header><h3 id="modalTitle"></h3><button class="ico" id="modalClose" aria-label="Close">✕</button></header>
+    <div class="body" id="modalBody"></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
