@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HeatCheck</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="HeatCheck builds DJ sets where every blend stays hot: BPM and Camelot key matching, Clean Mode, and export to Rekordbox, Serato, Traktor, djay Pro and VirtualDJ.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a booth at night. Hero = thesis + a live set card you can fix; then the three-step workflow, the Camelot wheel that does the matching, the gig types, and one call to open the app. Single dark world by design, matching the app. */
+:root{
+  color-scheme: dark;
+  --bg:#0f0b0a;
+  --bg-2:#150f0c;
+  --panel:#1b1411;
+  --panel-2:#241a16;
+  --line:#3a2b24;
+  --fg:#f7ede6;
+  --muted:#b39d91;
+  --heat:#ff5a1f;
+  --ember:#ff2e45;
+  --gold:#ffb21e;
+  --ice:#62c8ff;
+  --heat-soft:rgba(255,90,31,.14);
+  --ice-soft:rgba(98,200,255,.13);
+  --font-display:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;
+  --font-body:"Barlow","Segoe UI",system-ui,sans-serif;
+  --font-data:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--fg)}
+body{font-family:var(--font-body);font-size:17px;line-height:1.55;padding-block:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.band{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.mono{font-family:var(--font-data);font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--font-display);text-transform:uppercase;letter-spacing:.01em;line-height:.92;margin:0;text-wrap:balance}
+.eyebrow{font-family:var(--font-data);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.lede{color:var(--muted);font-size:19px;max-width:34em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:10px;padding:13px 22px;font-weight:700;font-size:16px;text-decoration:none;border:1px solid var(--line);background:var(--panel-2);color:var(--fg);cursor:pointer;font-family:inherit;transition:border-color .15s,filter .15s}
+.btn:hover{border-color:var(--heat)}
+.btn.fire{background:linear-gradient(180deg,var(--heat),#e23a10);border-color:transparent;color:#fff;font-family:var(--font-display);font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:21px;padding:12px 26px}
+.btn.fire:hover{filter:brightness(1.08)}
+
+/* Nav */
+nav.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:20px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand svg{width:34px;height:34px}
+.wordmark{font-family:var(--font-display);font-weight:900;font-size:28px;letter-spacing:.03em;text-transform:uppercase;background:linear-gradient(0deg,#fff1b8,#ffb21e 30%,#ff5a1f 62%,#ff2e45);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav.top .links{display:flex;gap:22px;align-items:center;font-size:15px}
+nav.top .links a{text-decoration:none;color:var(--muted)}
+nav.top .links a:hover{color:var(--fg)}
+@media (max-width:640px){nav.top .links a:not(.btn){display:none}}
+
+/* Hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:48px;align-items:center;padding-block:40px 80px}
+@media (max-width:900px){.hero{grid-template-columns:minmax(0,1fr);gap:36px;padding-block:20px 60px}}
+.hero h1{font-size:clamp(64px,11vw,148px);font-weight:900}
+.hero h1 .hot{display:block;background:linear-gradient(0deg,#fff1b8 0%,#ffcf3d 20%,#ff8a1f 45%,#ff4a1a 70%,#ff2e45 100%);background-size:100% 200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:burn 3s ease-in-out infinite alternate;filter:drop-shadow(0 0 18px rgba(255,90,31,.35))}
+@keyframes burn{from{background-position:50% 100%}to{background-position:50% 40%}}
+.hero .copy{display:grid;gap:22px;min-width:0}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.note{font-size:14px;color:var(--muted)}
+
+/* Demo set card */
+.deck{background:linear-gradient(160deg,rgba(255,90,31,.10),transparent 45%),var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:12px;min-width:0;box-shadow:0 30px 80px -30px rgba(255,60,20,.35)}
+.deck-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.deck-head h2{font-size:26px;font-weight:800}
+.score{display:flex;gap:8px;flex-wrap:wrap}
+.score span{font-family:var(--font-data);font-size:12px;border-radius:999px;padding:3px 10px}
+.score .h{background:var(--heat-soft);color:#ff8a3d}
+.score .d{background:var(--ice-soft);color:var(--ice)}
+.setlist{list-style:none;margin:0;padding:0;position:relative}
+.track{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;gap:10px;align-items:center;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.track .n{font-family:var(--font-data);font-size:12px;color:var(--muted)}
+.track .t{font-weight:700;overflow-wrap:anywhere;line-height:1.25}
+.track .a{display:block;font-weight:400;font-size:13.5px;color:var(--muted)}
+.track .bpm{font-family:var(--font-data);font-size:14px;font-weight:600}
+.key{font-family:var(--font-data);font-size:12.5px;font-weight:600;border-radius:6px;padding:3px 7px;min-width:42px;text-align:center}
+.join{display:flex;align-items:center;gap:8px;padding:4px 0 4px 36px;font-size:12.5px;min-height:28px}
+.join b{border-radius:999px;padding:1px 9px;font-weight:600;letter-spacing:.03em}
+.join.hot b{background:var(--heat-soft);color:#ff8a3d}
+.join.drop b{background:var(--ice-soft);color:var(--ice)}
+.join span{color:var(--muted)}
+.deck-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.deck-foot .btn{padding:10px 16px;font-size:15px}
+@media (max-width:480px){.track{grid-template-columns:22px minmax(0,1fr) auto}.track .bpm{display:none}.join{padding-left:30px}}
+
+/* Sections */
+section.sec{padding-block:80px;border-top:1px solid var(--line)}
+.sec-head{display:grid;gap:14px;margin-bottom:40px;max-width:760px}
+.sec-head h2{font-size:clamp(44px,6vw,76px);font-weight:900}
+
+/* Workflow: a real sequence, so it's numbered */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;counter-reset:s}
+@media (max-width:860px){.steps{grid-template-columns:minmax(0,1fr)}}
+.step{display:grid;gap:12px;align-content:start;padding-top:18px;border-top:3px solid var(--heat)}
+.step:nth-child(2){border-top-color:#ff3f30}
+.step:nth-child(3){border-top-color:var(--gold)}
+.step .num{font-family:var(--font-data);font-size:13px;color:var(--muted)}
+.step h3{font-size:36px;font-weight:800}
+.step p{margin:0;color:var(--muted)}
+.quote{font-family:var(--font-data);font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:var(--fg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-family:var(--font-data);font-size:12px;border:1px solid var(--line);border-radius:6px;padding:3px 8px;color:var(--muted);background:var(--panel)}
+
+/* Wheel */
+.wheel-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
+@media (max-width:860px){.wheel-grid{grid-template-columns:minmax(0,1fr);gap:28px}}
+.wheel-box{max-width:460px;width:100%;margin:0 auto;aspect-ratio:1}
+.wheel-box svg{width:100%;height:100%;display:block}
+.wheel-box text{font-family:var(--font-data);font-size:11px;font-weight:600;pointer-events:none}
+.wheel-box .seg{cursor:pointer;transition:opacity .2s}
+.rules{display:grid;gap:18px}
+.rule{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start}
+.rule .ic{font-family:var(--font-data);font-size:13px;font-weight:600;border-radius:8px;padding:6px 9px;background:var(--heat-soft);color:#ff8a3d;white-space:nowrap}
+.rule .ic.c{background:var(--ice-soft);color:var(--ice)}
+.rule p{margin:0;color:var(--muted)}
+.rule strong{color:var(--fg);display:block}
+.picked{font-family:var(--font-data);font-size:14px;color:var(--muted);min-height:1.6em}
+.picked b{color:var(--fg)}
+
+/* Features */
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+@media (max-width:900px){.feat{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.feat{grid-template-columns:minmax(0,1fr)}}
+.feat > div{background:var(--bg-2);padding:26px;display:grid;gap:10px;align-content:start}
+.feat h3{font-size:28px;font-weight:800}
+.feat p{margin:0;color:var(--muted);font-size:16px}
+.feat .tag{font-family:var(--font-data);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+
+/* Gigs */
+.gigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px}
+.gig{border:1px solid var(--line);border-radius:12px;padding:20px;display:grid;gap:8px;background:var(--panel)}
+.gig h3{font-size:30px;font-weight:800}
+.gig .bpmr{font-family:var(--font-data);font-size:13px;color:var(--gold)}
+.gig p{margin:0;font-size:15px;color:var(--muted)}
+
+/* Export strip */
+.exports{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.exports span{font-family:var(--font-display);font-weight:800;font-size:22px;letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--line);border-radius:10px;padding:8px 16px;color:var(--fg);background:var(--panel)}
+
+/* Final CTA */
+.final{padding-block:96px;border-top:1px solid var(--line);text-align:left}
+.final .wrap{display:grid;gap:22px}
+.final h2{font-size:clamp(56px,9vw,120px);font-weight:900}
+.final h2 em{font-style:normal;color:var(--heat)}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-top:10px}
+.status div{border-left:2px solid var(--line);padding-left:14px;font-size:15px;color:var(--muted)}
+.status b{display:block;color:var(--fg);font-size:15px}
+footer{border-top:1px solid var(--line);padding-block:26px 40px;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+/* Burning call-to-action buttons */
+.btn.fire{position:relative;isolation:isolate;overflow:visible;text-shadow:0 1px 3px rgba(0,0,0,.65),0 0 10px rgba(0,0,0,.35);animation:hc-glow 1.1s ease-in-out infinite alternate}
+.btn-flames{position:absolute;left:-5px;bottom:0;width:calc(100% + 10px);height:190%;z-index:-1;pointer-events:none;filter:blur(.7px)}
+.btn.fire:hover .btn-flames{height:220%}
+.btn.fire:disabled{animation:none;box-shadow:none}
+.btn.fire:disabled .btn-flames{opacity:.25}
+@keyframes hc-glow{0%{box-shadow:0 0 14px -2px rgba(61,139,255,.55),0 -4px 18px -6px rgba(255,46,69,.55)}50%{box-shadow:0 0 22px 0 rgba(61,139,255,.7),0 -8px 26px -4px rgba(255,60,60,.75)}100%{box-shadow:0 0 16px -2px rgba(90,120,255,.6),0 -6px 30px -6px rgba(255,120,60,.7)}}
+/* Blue + red flame palette */
+html:root{--heat:#ff2e45;--ember:#ff2e45;--gold:#6fb6ff;--ice:#3d8bff;--heat-soft:rgba(255,46,69,.14);--ice-soft:rgba(61,139,255,.14)}
+.btn.fire{background:linear-gradient(100deg,#ff2e45 0%,#c4246b 50%,#3d6bff 100%)}
+.wordmark{background:linear-gradient(0deg,#bfe3ff,#3d8bff 28%,#7a4dff 48%,#ff2e45 72%,#ff8a3d);-webkit-background-clip:text;background-clip:text}
+.hero h1 .hot{background:linear-gradient(0deg,#bfe3ff 0%,#3d8bff 22%,#7a4dff 42%,#ff2e45 66%,#ff8a3d 100%);background-size:100% 200%;-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 18px rgba(61,139,255,.35)) drop-shadow(0 -4px 22px rgba(255,46,69,.35))}
+.step:nth-child(1){border-top-color:#3d8bff}.step:nth-child(2){border-top-color:#8a4dff}.step:nth-child(3){border-top-color:#ff2e45}
+.deck{box-shadow:0 30px 80px -30px rgba(61,139,255,.35),0 20px 60px -30px rgba(255,46,69,.35)}
+.final h2 em{background:linear-gradient(90deg,#ff2e45,#3d8bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* Brighter warm-charcoal background + torch-colored fire */
+html:root{--bg:#262019;--bg-2:#2c241d;--panel:#30271f;--panel-2:#3b3027;--line:#5a4a3c;--muted:#d0bcab;--fg:#fbf3ea}
+html,body{background:radial-gradient(1400px 700px at 15% -10%,rgba(255,150,40,.13),transparent 60%),radial-gradient(1000px 600px at 100% 0%,rgba(255,200,60,.07),transparent 55%),var(--bg);background-attachment:fixed}
+.wordmark{background:linear-gradient(0deg,#fff6cc 0%,#ffd23d 24%,#ffa31f 50%,#ff6a12 76%,#ff4a0a 100%)!important;background-size:100% 160%!important;-webkit-background-clip:text!important;background-clip:text!important;filter:drop-shadow(0 0 8px rgba(255,170,40,.55)) drop-shadow(0 -2px 14px rgba(255,100,20,.45))!important}
+.btn.fire{background:linear-gradient(100deg,#ff4a0a 0%,#ff7a12 55%,#ffa31f 100%)}
+@keyframes hc-glow{0%{box-shadow:0 0 14px -2px rgba(255,200,60,.55),0 -4px 18px -6px rgba(255,110,20,.6)}50%{box-shadow:0 0 22px 0 rgba(255,210,70,.7),0 -8px 26px -4px rgba(255,120,20,.8)}100%{box-shadow:0 0 16px -2px rgba(255,180,50,.6),0 -6px 30px -6px rgba(255,80,10,.7)}}
+.hero h1 .hot{background:linear-gradient(0deg,#fff6cc 0%,#ffd23d 22%,#ffa31f 46%,#ff6a12 72%,#ff4a0a 100%)!important;background-size:100% 200%!important;-webkit-background-clip:text!important;background-clip:text!important;filter:drop-shadow(0 0 18px rgba(255,170,40,.4)) drop-shadow(0 -4px 22px rgba(255,90,10,.35))!important}
+/* Camelot 101 */
+.wheel-col{display:grid;gap:12px;justify-items:center}
+.lessons{display:grid;gap:14px;align-content:start;min-width:0}
+.lesson-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.lesson-tabs button{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:7px 14px;font:600 14px var(--font-body);cursor:pointer}
+.lesson-tabs button[aria-selected="true"]{background:linear-gradient(100deg,#ff4a0a,#ffa31f);color:#1a0f05;border-color:transparent}
+.lesson{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:10px;min-height:220px;align-content:start}
+.lesson h3{font-family:var(--font-display);font-size:30px;font-weight:800;text-transform:uppercase;margin:0}
+.lesson p{margin:0;color:var(--muted);font-size:17px}
+.lesson .lesson-note{color:var(--fg);font-size:15px;background:rgba(255,178,30,.08);border:1px dashed rgba(255,178,30,.4);border-radius:10px;padding:8px 12px}
+.lesson-nav{display:flex;gap:10px}
+.lesson-nav .btn:disabled{opacity:.4;cursor:default}
+.checker{margin-top:56px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;gap:18px}
+.check-head h3{font-family:var(--font-display);font-size:38px;font-weight:900;text-transform:uppercase;margin:0}
+.check-head p{margin:4px 0 0;color:var(--muted)}
+.check-grid{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center}
+@media (max-width:640px){.check-grid{grid-template-columns:minmax(0,1fr)}.check-arrow{transform:rotate(90deg);justify-self:center}}
+.deck-in{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;margin:0;min-width:0;background:var(--bg-2)}
+.deck-in legend{font-family:var(--font-data);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);padding:0 6px}
+.deck-in label{font-size:13px;color:var(--muted)}
+.deck-in select,.deck-in input{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--fg);font:500 15px var(--font-body);min-width:0;width:100%}
+.check-arrow{font-size:28px;color:var(--gold)}
+.check-out{border-radius:12px;padding:16px 18px;display:grid;gap:8px;border:1px solid var(--line);background:var(--bg-2)}
+.check-out .verdict{font-family:var(--font-display);font-size:32px;font-weight:900;text-transform:uppercase}
+.check-out p{margin:0;color:var(--muted)}
+.check-out ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.check-out .keylock{color:var(--fg);background:rgba(61,139,255,.12);border-radius:8px;padding:8px 12px}
+.check-out.t-blue{border-color:#ffd23d;box-shadow:0 0 30px -10px rgba(255,200,60,.6)}.check-out.t-blue .verdict{color:#ffd23d}
+.check-out.t-hot{border-color:#ff8a1f}.check-out.t-hot .verdict{color:#ff9a3d}
+.check-out.t-cool{border-color:#c9a14a}.check-out.t-cool .verdict{color:#ffc95c}
+.check-out.t-drop{border-color:#3d8bff}.check-out.t-drop .verdict{color:#7fb3ff}
+.check-out.t-ice{border-color:#b8e4ff}.check-out.t-ice .verdict{color:#d9f1ff}
+.pro-tips{margin-top:56px;display:grid;gap:16px}
+.pro-tips h3{font-family:var(--font-display);font-size:38px;font-weight:900;text-transform:uppercase;margin:0}
+.tips-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:900px){.tips-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.tips-grid{grid-template-columns:minmax(0,1fr)}}
+.tip{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:6px;align-content:start}
+.tip-ic{font-size:26px}
+.tip b{font-size:18px}
+.tip p{margin:0;color:var(--muted);font-size:15px}
+.cheat{margin:0;padding:14px 18px;border-radius:12px;background:linear-gradient(90deg,rgba(255,74,10,.14),rgba(255,163,31,.08));border:1px solid rgba(255,140,40,.35);color:var(--fg)}
+.cheat .mono{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:13px}
+/* Landing round 2 */
+.one-liner{display:block;color:var(--fg);font-size:22px;margin-bottom:6px}
+.nav-cta{color:var(--fg)!important;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:7px 14px;text-decoration:none}
+.nav-cta:hover{border-color:#ff8a1f}
+.btn.fire:not(.primary){animation:hc-ember 2.6s ease-in-out infinite alternate;overflow:hidden}
+@keyframes hc-ember{from{box-shadow:0 0 10px -4px rgba(255,170,40,.5)}to{box-shadow:0 0 18px -2px rgba(255,120,20,.65)}}
+.video-frame{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#000;box-shadow:0 30px 80px -30px rgba(255,120,20,.45);max-width:1100px}
+.video-frame video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.video-tag{position:absolute;right:12px;top:12px;font-family:var(--font-data);font-size:11px;letter-spacing:.1em;text-transform:uppercase;background:rgba(0,0,0,.6);color:#ffe6c4;border-radius:999px;padding:4px 10px;pointer-events:none}
+.try-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--muted);font-size:14px}
+.small-b{padding:7px 12px;font-size:13.5px}
+.quiz{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;gap:14px}
+.quiz-q{display:grid;gap:10px}
+.quiz-q > b{font-size:20px}
+.quiz-opts{display:grid;gap:8px;max-width:560px}
+.quiz-opts .btn{justify-content:flex-start;text-align:left}
+.quiz-opts .btn.right{border-color:#4cd97b;background:rgba(76,217,123,.15)}
+.quiz-opts .btn.wrong{border-color:#ff5a5f;background:rgba(255,90,95,.12)}
+.quiz-opts .btn:disabled{cursor:default}
+.quiz-why{margin:0;color:var(--fg)}
+.quiz-end{display:grid;gap:8px;justify-items:start}
+.quiz-end b{font-family:var(--font-display);font-size:36px;font-weight:900;text-transform:uppercase;color:#ffb21e}
+.quiz-end p{margin:0;color:var(--muted)}
+.show{display:grid;gap:64px}
+.show-row{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:40px;align-items:center}
+.show-row.flip{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+.show-row.flip .shot{order:2}
+@media (max-width:860px){.show-row,.show-row.flip{grid-template-columns:minmax(0,1fr);gap:20px}.show-row.flip .shot{order:0}}
+.shot{margin:0;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 70px -30px rgba(0,0,0,.8),0 0 0 1px rgba(255,170,40,.06);background:var(--panel)}
+.shot img{display:block;width:100%;height:auto}
+.shot.tall{max-width:420px;justify-self:center}
+.show-copy{display:grid;gap:10px;align-content:start}
+.show-copy h3{font-family:var(--font-display);font-size:clamp(32px,4vw,44px);font-weight:900;text-transform:uppercase;line-height:.95;margin:0}
+.show-copy p{margin:0;color:var(--muted)}
+.show-copy ul{margin:0;padding-left:18px;color:var(--fg);display:grid;gap:4px}
+.tag-pill{justify-self:start;font-family:var(--font-data);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#1a0f05;background:linear-gradient(90deg,#ffd23d,#ff8a1f);border-radius:999px;padding:3px 10px}
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:860px){.road{grid-template-columns:minmax(0,1fr)}}
+.road-col{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:10px;align-content:start}
+.road-col.now{border-color:rgba(255,140,40,.55);box-shadow:0 0 30px -14px rgba(255,140,40,.6)}
+.road-tag{font-family:var(--font-display);font-size:24px;font-weight:900;text-transform:uppercase}
+.road-col.now .road-tag{color:#ffa31f}
+.road-col ul{margin:0;padding-left:18px;color:var(--muted);display:grid;gap:6px}
+.pricing{margin-top:40px;display:grid;gap:14px}
+.pricing h3{font-family:var(--font-display);font-size:34px;font-weight:900;text-transform:uppercase;margin:0}
+.price-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:760px}
+@media (max-width:560px){.price-grid{grid-template-columns:minmax(0,1fr)}}
+.price{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:6px}
+.price.pro{border-color:rgba(255,140,40,.55)}
+.price b{font-size:20px}
+.price .amt{font-family:var(--font-display);font-size:48px;font-weight:900;line-height:1;color:#ffa31f}
+.price .amt small{font-size:18px;color:var(--muted);margin-left:4px}
+.price p{margin:0;color:var(--muted)}
+.built{display:grid;gap:12px;max-width:820px}
+.built h2{font-family:var(--font-display);font-size:clamp(44px,6vw,72px);font-weight:900;text-transform:uppercase;margin:0}
+/* Beta */
+.beta-ribbon{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding-block:9px;background:linear-gradient(90deg,#ff4a0a,#ff8a1f 50%,#ffb21e);color:#1a0f05;text-decoration:none;font-size:14.5px;text-align:center}
+.beta-ribbon b{font-family:var(--font-display);font-size:18px;text-transform:uppercase;letter-spacing:.05em}
+.beta-ribbon .arrow{font-weight:800;transition:transform .2s}
+.beta-ribbon:hover .arrow{transform:translateX(4px)}
+.beta-dot{width:9px;height:9px;border-radius:50%;background:#1a0f05;box-shadow:0 0 0 3px rgba(26,15,5,.25);animation:beta-pulse 1.6s ease-in-out infinite}
+@keyframes beta-pulse{50%{box-shadow:0 0 0 7px rgba(26,15,5,0)}}
+.beta-sec{background:radial-gradient(900px 400px at 85% 50%,rgba(255,140,40,.12),transparent 70%)}
+.beta-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:48px;align-items:center}
+@media (max-width:860px){.beta-grid{grid-template-columns:minmax(0,1fr);gap:28px}}
+.beta-copy{display:grid;gap:16px}
+.beta-copy h2{font-size:clamp(44px,6vw,76px);font-weight:900}
+.beta-card{background:var(--panel);border:1px solid rgba(255,178,30,.55);border-radius:16px;padding:20px;display:grid;gap:12px;box-shadow:0 0 50px -18px rgba(255,150,40,.6);transform:rotate(1.2deg)}
+.bc-head{display:flex;justify-content:space-between;align-items:center}
+.bc-head b{font-family:var(--font-display);font-size:24px;text-transform:uppercase;letter-spacing:.03em}
+.bc-bar{height:10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.bc-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd23d,#ff8a1f,#ff4a0a);box-shadow:0 0 12px rgba(255,140,30,.7);animation:bc-fill 6s ease-in-out infinite}
+@keyframes bc-fill{0%,10%{width:0}80%,100%{width:100%}}
+.bc-steps{margin:0;padding-left:22px;display:grid;gap:7px;color:var(--fg)}
+.bc-steps li::marker{color:#ffa31f;font-weight:700}
+.bc-badge{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:12px}
+.bc-badge span{font-weight:800;font-size:14px;border-radius:999px;padding:4px 12px;background:linear-gradient(90deg,#ff4a0a,#ffb21e);color:#1a0f05}
+.bc-badge small{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<a class="beta-ribbon band" href="#beta"><span class="beta-dot"></span><b>Now in beta</b><span>Become a founding tester and earn the 🔥 badge</span><span class="arrow">→</span></a>
+<div class="band">
+  <div class="wrap">
+    <nav class="top" aria-label="Main">
+      <a class="brand" href="#top" aria-label="HeatCheck home">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffd23d"/><stop offset=".55" stop-color="#ff9a1f"/><stop offset="1" stop-color="#ff5a0a"/></linearGradient></defs><path d="M8 34a16 16 0 0 1 32 0" fill="none" stroke="#3a2b24" stroke-width="4" stroke-linecap="round"/><path d="M8 34a16 16 0 0 1 26.5-12" fill="none" stroke="url(#fl)" stroke-width="4" stroke-linecap="round"/><path d="M24 12c4 5 7 8 7 13a7 7 0 0 1-14 0c0-3 1.5-5 3.5-7 0 2.5 1 4 2.5 4.5C22 18.5 22.5 15 24 12z" fill="url(#fl)"/><circle cx="24" cy="34" r="2.6" fill="#f7ede6"/></svg>
+        <span class="wordmark">HeatCheck</span>
+      </a>
+      <div class="links">
+        <a href="#how">How it works</a>
+        <a href="#wheel">Camelot 101</a>
+        <a href="#demo">Demo</a>
+        <a href="#community">Community</a>
+        <a href="#beta">Beta</a>
+        <a href="#roadmap">Roadmap</a>
+        <a class="nav-cta" href="https://claude.ai/artifact/8XjwuupaDqavuK2U2dDfa1" target="_blank" rel="noopener">Open the app ↗</a>
+      </div>
+    </nav>
+
+    <header class="hero" id="top">
+      <div class="copy">
+        <span class="eyebrow">Set builder for working DJs</span>
+        <h1>Keep the floor <span class="hot">hot.</span></h1>
+        <p class="lede"><b class="one-liner">HeatCheck builds DJ sets where every blend stays hot.</b> Tell it what the night needs. It pulls tracks by BPM, key, genre and lyrics, then orders them so every blend lands. You spend less time prepping and less time worried about the next mix.</p>
+        <div class="cta-row">
+          <a class="btn fire primary" href="https://claude.ai/artifact/8XjwuupaDqavuK2U2dDfa1" target="_blank" rel="noopener">Build your first set</a>
+          <a class="btn" href="#demo">▶ Watch the 50-second demo</a>
+        </div>
+        <p class="note">Free beta · private messages built in · no setup needed</p>
+      </div>
+
+      <div class="deck" aria-labelledby="deckTitle">
+        <div class="deck-head">
+          <h2 id="deckTitle">Friday Warm-Up</h2>
+          <div class="score" id="score" aria-live="polite"></div>
+        </div>
+        <ol class="setlist" id="setlist"></ol>
+        <div class="deck-foot">
+          <span class="note mono" id="deckMeta"></span>
+          <button class="btn fire" id="fixBtn" type="button">Fix the flow</button>
+        </div>
+      </div>
+    </header>
+  </div>
+</div>
+
+<section class="sec band" id="demo" aria-labelledby="demoTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">See it in action</span>
+      <h2 id="demoTitle">From request to Heat Score in 50 seconds</h2>
+      <p class="lede">Call your shot, add tracks, tap Fix the Flow and watch the score jump from 27 to 76. Then share it, find a gig and show off your DJ page.</p>
+    </div>
+    <div class="video-frame">
+      <video controls playsinline preload="metadata" poster="media/demo-poster.jpg" aria-label="HeatCheck demo video, 50 seconds, no sound">
+        <source src="media/heatcheck-demo.webm" type="video/webm">
+        <source src="media/heatcheck-demo.mp4" type="video/mp4">
+      </video>
+      <span class="video-tag">No sound · 0:50</span>
+    </div>
+  </div>
+</section>
+
+<section class="sec band" id="how" aria-labelledby="howTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">How it works</span>
+      <h2 id="howTitle">From request to crate in three moves</h2>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <span class="num">Step 1</span>
+        <h3>Call your shot</h3>
+        <p>Type the gig the way you'd say it out loud. HeatCheck reads the genres, BPM range, era, length and whether it has to be clean.</p>
+        <div class="quote">"2000s R&amp;B and hip-hop, 90–105 BPM, clean only, 45 minutes"</div>
+      </div>
+      <div class="step">
+        <span class="num">Step 2</span>
+        <h3>Fix the flow</h3>
+        <p>One tap reorders the set so tempo and key move together. Every transition is marked Still Hot or Heat Drop, and Swap finds a better fit for any weak spot.</p>
+        <div class="chips"><span class="chip">🔥 Still Hot · ±3 BPM · 8A→9A</span><span class="chip">❄ Heat Drop · keys clash</span></div>
+      </div>
+      <div class="step">
+        <span class="num">Step 3</span>
+        <h3>Take it to the booth</h3>
+        <p>Export the playlist straight into the software you already play on, or post it to the HeatCheck Community for other DJs to load.</p>
+        <div class="chips"><span class="chip">Rekordbox XML</span><span class="chip">Traktor NML</span><span class="chip">M3U</span><span class="chip">CSV</span><span class="chip">Tracklist</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec band" id="wheel" aria-labelledby="wheelTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">Camelot 101</span>
+      <h2 id="wheelTitle">Learn key mixing in 4 steps</h2>
+      <p class="lede">Every song has a key, its musical mood. The Camelot wheel turns keys into a clock so you can tell at a glance which songs sound good together.</p>
+    </div>
+    <div class="wheel-grid">
+      <div class="wheel-col">
+        <div class="wheel-box"><svg id="wheelSvg" viewBox="-160 -160 320 320" role="img" aria-label="Camelot wheel. Pick a key to see which keys mix with it."></svg></div>
+        <p class="picked" id="picked">Tap any key on the wheel to see what mixes with it.</p>
+      </div>
+      <div class="lessons">
+        <div class="lesson-tabs" role="tablist" aria-label="Camelot lessons" id="lessonTabs"></div>
+        <div class="lesson" id="lesson" role="tabpanel" aria-live="polite"></div>
+        <div class="lesson-nav"><button class="btn" id="lessonPrev" type="button">‹ Back</button><button class="btn" id="lessonNext" type="button">Next ›</button></div>
+      </div>
+    </div>
+
+    <div class="checker" id="checker" aria-labelledby="checkTitle">
+      <div class="check-head"><h3 id="checkTitle">Will these two mix?</h3><p>Pick two songs' keys and BPMs. Tapping the wheel sets Song 1.</p></div>
+      <div class="check-grid">
+        <fieldset class="deck-in"><legend>Song 1 · playing now</legend>
+          <label for="kA">Key</label><select id="kA"></select>
+          <label for="bA">BPM</label><input id="bA" type="number" min="60" max="180" value="93">
+        </fieldset>
+        <div class="check-arrow" aria-hidden="true">→</div>
+        <fieldset class="deck-in"><legend>Song 2 · up next</legend>
+          <label for="kB">Key</label><select id="kB"></select>
+          <label for="bB">BPM</label><input id="bB" type="number" min="60" max="180" value="96">
+        </fieldset>
+      </div>
+      <div class="check-out" id="checkOut" aria-live="polite"></div>
+      <div class="try-row"><span>Try it with real songs:</span>
+        <button class="btn small-b" type="button" data-try="8A,93,9A,96">Try Again → Where the Party At</button>
+        <button class="btn small-b" type="button" data-try="7A,99,7A,105">Crazy in Love → Yeah!</button>
+        <button class="btn small-b" type="button" data-try="11B,80,9B,160">Halo → Shake It Off</button>
+        <button class="btn small-b" type="button" data-try="8A,113,11B,80">Taste → Halo</button>
+      </div>
+    </div>
+
+    <div class="pro-tips">
+      <h3>Pro moves</h3>
+      <div class="tips-grid">
+        <div class="tip"><span class="tip-ic">🔒</span><b>Turn on Key Lock</b><p>Also called Master Tempo. It keeps a song's key the same when you speed it up or slow it down. Without it, a 6% speed change shifts the song a whole semitone, which lands it about 7 spots away on the wheel.</p></div>
+        <div class="tip"><span class="tip-ic">⬆️</span><b>+1 for a lift</b><p>Moving one step clockwise, like 8A to 9A, makes the room feel brighter. Great for building energy.</p></div>
+        <div class="tip"><span class="tip-ic">🌗</span><b>Swap rings to change mood</b><p>Same number, other ring. 8A to 8B goes from moody to happy without leaving the key family.</p></div>
+        <div class="tip"><span class="tip-ic">🔄</span><b>Half and double time</b><p>A 70 BPM slow jam lines up with a 140 BPM track. Every other beat matches.</p></div>
+        <div class="tip"><span class="tip-ic">🆘</span><b>Stuck with a clash?</b><p>Echo out the old song, cut its bass on the last bar, and drop the new one on the 1. A clean exit beats a messy blend.</p></div>
+        <div class="tip"><span class="tip-ic">🎤</span><b>Vocals clash loudest</b><p>Two singers in clashing keys sound worst. Mix an instrumental or acapella over the top to get away with more.</p></div>
+      </div>
+      <div class="quiz" id="quiz" aria-labelledby="quizTitle">
+        <div class="check-head"><h3 id="quizTitle">Quick quiz</h3><p>Five questions. Get 4 right and you've got it. In the app, passing earns the 🎓 Key Master badge on your DJ page.</p></div>
+        <div id="quizBox"></div>
+      </div>
+      <p class="cheat"><b>Cheat sheet:</b> from any key you have 4 safe moves: <span class="mono">same</span> · <span class="mono">+1</span> · <span class="mono">−1</span> · <span class="mono">swap letter</span>. Keep the BPM within about 6.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec band" id="community" aria-labelledby="commTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">More than a set builder</span>
+      <h2 id="commTitle">Where DJs share, learn and get booked</h2>
+    </div>
+    <div class="show">
+      <div class="show-row">
+        <figure class="shot"><img src="media/shot-feed.jpg" alt="HeatCheck Community tab with the live scoreboard, News Feed and city scenes" loading="lazy" width="1360" height="860"></figure>
+        <div class="show-copy"><span class="tag-pill">Community</span><h3>A news feed built for DJs</h3><p>Post tips, business talk and shared sets. A live scoreboard and ticker show what's heating up, and City Scenes tell you who's spinning near you.</p><ul><li>Filter by Tips, Business, Sets or Clips</li><li>Pick a city from New York to Seattle</li><li>Give heat, comment and share</li></ul></div>
+      </div>
+      <div class="show-row flip">
+        <figure class="shot"><img src="media/shot-djpage.jpg" alt="A HeatCheck DJ page with cover flames, stats, posts and a Key Master badge" loading="lazy" width="1360" height="860"></figure>
+        <div class="show-copy"><span class="tag-pill">DJ Pages</span><h3>Your page, your portfolio</h3><p>Cover photo, followers, a feed of your posts and photos, every set you've shared and your open gigs. Stories show your last 24 hours.</p><ul><li>Follow DJs and build a Home timeline</li><li>Trending hashtags and who to follow</li><li>Earn the 🎓 Key Master badge</li></ul></div>
+      </div>
+      <div class="show-row">
+        <figure class="shot"><img src="media/shot-gigs.jpg" alt="HeatCheck Gig Board with open gigs, pay and interested DJs" loading="lazy" width="1360" height="860"></figure>
+        <div class="show-copy"><span class="tag-pill">Gig Board</span><h3>Find gigs. Fill dates.</h3><p>Post a gig, ask for a fill-in or say you're available. DJs raise their hand and you message the ones you like. Posts come down on their own after the date.</p><ul><li>9 cities to start</li><li>Pay, gear and Clean-only up front</li><li>Built-in "never pay to get booked" warning</li></ul></div>
+      </div>
+      <div class="show-row flip">
+        <figure class="shot tall"><img src="media/shot-clip.jpg" alt="A 6-second tip clip about a filter sweep, playing in the HeatCheck feed" loading="lazy" width="706" height="796"></figure>
+        <div class="show-copy"><span class="tag-pill">Tip clips</span><h3>Show the trick in 60 seconds</h3><p>Film a quick move on your decks and post it right in the feed. Other DJs learn it, give it heat and save it for later.</p><ul><li>Up to 60 seconds, MP4 or WebM</li><li>Auto-tagged #DJTip</li><li>Plays right in the feed</li></ul></div>
+      </div>
+      <div class="show-row">
+        <figure class="shot tall"><img src="media/shot-dm.jpg" alt="A private, end-to-end encrypted conversation between two DJs booking a Sunday day party" loading="lazy" width="820" height="1366"></figure>
+        <div class="show-copy"><span class="tag-pill">Private messages</span><h3>Talk business in private</h3><p>Book the gig, split the set, settle the rate. Messages are end-to-end encrypted, so only you and the other DJ can read them.</p><ul><li>🔒 Encrypted on your device before they're saved</li><li>Message any DJ from their page or a gig post</li><li>Plus open Crew Chat rooms for every city</li></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec band beta-sec" id="beta" aria-labelledby="betaTitle">
+  <div class="wrap beta-grid">
+    <div class="beta-copy">
+      <span class="eyebrow">Now in beta</span>
+      <h2 id="betaTitle">Become a founding tester</h2>
+      <p class="lede">HeatCheck is being shaped by the first DJs who use it. Run through seven quick steps, tell us what worked and what broke, and your page wears the 🔥 Founding Tester badge for good.</p>
+      <div class="cta-row"><a class="btn fire" href="https://claude.ai/artifact/8XjwuupaDqavuK2U2dDfa1" target="_blank" rel="noopener">Start testing</a><span class="note">About 15 minutes. Your feedback goes straight to the team.</span></div>
+    </div>
+    <div class="beta-card" aria-label="The beta tester checklist">
+      <div class="bc-head"><b>🧪 Beta Tester</b><span class="mono">0/7</span></div>
+      <div class="bc-bar"><i></i></div>
+      <ol class="bc-steps">
+        <li>Save your DJ profile</li>
+        <li>Build a set and tap Fix the Flow</li>
+        <li>Share a set to the Community</li>
+        <li>Post a tip or a tip clip</li>
+        <li>Send a private message</li>
+        <li>Pass the Camelot quiz</li>
+        <li>Send your feedback</li>
+      </ol>
+      <div class="bc-badge"><span>🔥 Founding Tester</span><small>Unlocks when all 7 are done</small></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec band" aria-labelledby="featTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">Built for the booth</span>
+      <h2 id="featTitle">The stuff that saves a gig</h2>
+    </div>
+    <div class="feat">
+      <div><span class="tag">Clean Mode</span><h3>One switch, no surprises</h3><p>Hides every explicit track across the crate, the set and the suggestions. Made for weddings, schools and the office party.</p></div>
+      <div><span class="tag">Must-play / Do-not-play</span><h3>The client's list, respected</h3><p>Lock in the first-dance song and ban the line dance. HeatCheck builds around both.</p></div>
+      <div><span class="tag">Filters</span><h3>Dig like you mean it</h3><p>BPM range, Camelot key, genre, decade, vocal or instrumental, originals or remixes, artist and remixer.</p></div>
+      <div><span class="tag">Mixes with</span><h3>What comes next?</h3><p>Pick any track and see everything in your crate that blends into it without a heat drop.</p></div>
+      <div><span class="tag">Presets</span><h3>Save your go-to settings</h3><p>Wedding cocktail hour, peak-time house, Sweet 16 opener. Load one and the filters snap into place.</p></div>
+      <div><span class="tag">Community</span><h3>Built with other DJs</h3><p>Make a DJ profile, post your sets, give heat, leave comments, and load another DJ's set to remix it.</p></div>
+    </div>
+    <div class="exports" aria-label="Works with">
+      <span>Rekordbox</span><span>Serato DJ</span><span>Traktor Pro</span><span>djay Pro</span><span>VirtualDJ</span>
+    </div>
+  </div>
+</section>
+
+<section class="sec band" id="gigs" aria-labelledby="gigTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">Every kind of night</span>
+      <h2 id="gigTitle">Whatever you're booked for</h2>
+    </div>
+    <div class="gigs">
+      <div class="gig"><h3>Wedding</h3><span class="bpmr mono">88–115 BPM · clean</span><p>Cocktail hour into the dance floor, with the couple's must-plays locked in.</p></div>
+      <div class="gig"><h3>Club</h3><span class="bpmr mono">120–128 BPM</span><p>Peak-time house that keeps building without a single key clash.</p></div>
+      <div class="gig"><h3>Party</h3><span class="bpmr mono">90–110 BPM</span><p>2000s R&amp;B, hip-hop and Afrobeats for a crowd that knows every word.</p></div>
+      <div class="gig"><h3>School</h3><span class="bpmr mono">95–120 BPM · clean</span><p>Prom, homecoming and Sweet 16s with Clean Mode on from the first track.</p></div>
+      <div class="gig"><h3>Corporate</h3><span class="bpmr mono">Instrumentals</span><p>Background sets that stay smooth while people talk.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec band" id="roadmap" aria-labelledby="roadTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">Where it's going</span>
+      <h2 id="roadTitle">The roadmap</h2>
+    </div>
+    <div class="road">
+      <div class="road-col now"><span class="road-tag">Now · beta</span><ul><li>Set builder with the 5-level heat scale</li><li>Fix the Flow with energy shapes</li><li>Import your own tracklist (CSV)</li><li>Exports for Rekordbox, Serato, Traktor, djay Pro, VirtualDJ</li><li>Community, Gig Board, DJ Pages, tip clips, Crew Chat</li><li>Camelot 101 and the Key Master quiz</li><li>🔒 End-to-end encrypted private messages</li><li>Beta tester checklist and feedback inbox</li></ul></div>
+      <div class="road-col next"><span class="road-tag">Next</span><ul><li>Connect TIDAL and pull your real library</li><li>Public sign-up, beyond the beta group</li><li>Group messages for crews and B2B partners</li><li>Booking requests from your DJ page</li></ul></div>
+      <div class="road-col later"><span class="road-tag">Later</span><ul><li>Beatport, Beatsource and SoundCloud</li><li>Phone app with gig reminders</li><li>Set analytics: which blends got the most heat</li></ul></div>
+    </div>
+    <div class="pricing">
+      <h3>Planned pricing</h3>
+      <div class="price-grid">
+        <div class="price"><b>Free</b><span class="amt">$0</span><p>Build and fix sets, Camelot 101, Community, Gig Board and your DJ page.</p></div>
+        <div class="price pro"><b>Pro</b><span class="amt">$8<small>/month</small></span><p>Unlimited exports, streaming connections, set analytics and boosted gig posts.</p></div>
+      </div>
+      <p class="note">Pricing isn't final. Beta DJs help shape it.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec band" aria-labelledby="builtTitle">
+  <div class="wrap built">
+    <span class="eyebrow">Built by</span>
+    <h2 id="builtTitle">Made in Chicago</h2>
+    <p class="lede">HeatCheck is being built by Cee-Jay Daniels at i.c.stars in Chicago, for DJs who'd rather spend the night on the floor than on set prep.</p>
+  </div>
+</section>
+
+<section class="final band" aria-labelledby="finalTitle">
+  <div class="wrap">
+    <span class="eyebrow">Join the beta</span>
+    <h2 id="finalTitle">Set the vibe. <em>Keep the heat.</em></h2>
+    <div class="cta-row">
+      <a class="btn fire primary" href="https://claude.ai/artifact/8XjwuupaDqavuK2U2dDfa1" target="_blank" rel="noopener">Build your first set</a>
+    </div>
+    <div class="status">
+      <div><b>Working now</b>Set building, Fix the Flow, imports and exports, Community, Gig Board, DJ Pages, private messages and Crew Chat.</div>
+      <div><b>Demo crate</b>65 sample tracks with approximate BPM and key values.</div>
+      <div><b>Coming next</b>Live connections to TIDAL first, then Beatport, Beatsource and SoundCloud.</div>
+    </div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <span>HeatCheck · built by Cee-Jay Daniels at i.c.stars</span>
+    <span>Not affiliated with the DJ software or streaming services named on this page.</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  "use strict";
+  const T = {
+    a: ["Try Again", "Aaliyah", 93, "8A"],
+    b: ["Where the Party At", "Jagged Edge", 96, "9A"],
+    c: ["Rock Your Body", "Justin Timberlake", 101, "9A"],
+    d: ["Bootylicious", "Destiny's Child", 104, "8A"],
+    e: ["Yeah!", "Usher", 105, "7A"],
+    f: ["Crazy in Love", "Beyoncé", 99, "7A"]
+  };
+  const MESSY = ["e", "a", "f", "c", "d", "b"];
+  const FIXED = ["a", "b", "c", "d", "e", "f"];
+  const DUR = { a: 284, b: 240, c: 267, d: 208, e: 250, f: 236 };
+  const kp = k => ({ n: parseInt(k, 10), l: k.slice(-1) });
+  const compat = (a, b) => { const x = kp(a), y = kp(b); if (x.n === y.n) return true; if (x.l !== y.l) return false; const d = Math.abs(x.n - y.n); return d === 1 || d === 11; };
+  const bdist = (a, b) => Math.min(Math.abs(a - b), Math.abs(a * 2 - b), Math.abs(a - b * 2));
+  const keyColor = k => { const { n, l } = kp(k); const h = Math.round((n - 1) * 30 + 10) % 360; return `hsl(${h} ${l === "A" ? 70 : 85}% ${l === "A" ? 60 : 70}%)`; };
+  const $ = s => document.querySelector(s);
+  const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  let order = MESSY.slice();
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function render() {
+    const ul = $("#setlist");
+    const before = {};
+    ul.querySelectorAll(".track").forEach(li => (before[li.dataset.id] = li.getBoundingClientRect().top));
+    ul.innerHTML = "";
+    let hot = 0, drop = 0;
+    order.forEach((id, i) => {
+      const t = T[id];
+      if (i > 0) {
+        const p = T[order[i - 1]], d = bdist(p[2], t[2]), k = compat(p[3], t[3]), ok = d <= 6 && k;
+        ok ? hot++ : drop++;
+        const j = mk("li", "join " + (ok ? "hot" : "drop"));
+        j.append(mk("b", "", ok ? "🔥 Still Hot" : "❄ Heat Drop"), mk("span", "mono", ok ? `${d === 0 ? "same BPM" : "±" + d + " BPM"} · ${p[3]}→${t[3]}` : (!k ? `keys clash ${p[3]}→${t[3]}` : `${d} BPM jump`)));
+        ul.append(j);
+      }
+      const li = mk("li", "track"); li.dataset.id = id;
+      const title = mk("span", "t", t[0]); title.append(mk("span", "a", t[1]));
+      const key = mk("span", "key", t[3]); key.style.color = keyColor(t[3]); key.style.background = `color-mix(in srgb, ${keyColor(t[3])} 15%, transparent)`;
+      li.append(mk("span", "n", String(i + 1).padStart(2, "0")), title, mk("span", "bpm", t[2] + " BPM"), key);
+      ul.append(li);
+    });
+    $("#score").innerHTML = "";
+    $("#score").append(mk("span", "h", `🔥 ${hot} still hot`), mk("span", "d", `❄ ${drop} heat drop${drop === 1 ? "" : "s"}`));
+    const total = order.reduce((s, id) => s + DUR[id], 0);
+    $("#deckMeta").textContent = `Party · ${order.length} tracks · ${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+    const fixed = order.join() === FIXED.join();
+    $("#fixBtn").textContent = fixed ? "Shuffle it" : "Fix the flow";
+    if (!reduce) ul.querySelectorAll(".track").forEach(li => {
+      const old = before[li.dataset.id]; if (old == null) return;
+      const dy = old - li.getBoundingClientRect().top; if (!dy) return;
+      li.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 520, easing: "cubic-bezier(.2,.8,.2,1)" });
+    });
+  }
+  $("#fixBtn").addEventListener("click", () => { order = order.join() === FIXED.join() ? MESSY.slice() : FIXED.slice(); render(); });
+  render();
+
+  /* Camelot wheel */
+  const svg = $("#wheelSvg"), NS = "http://www.w3.org/2000/svg";
+  const STD = { "1A":"A♭m","1B":"B","2A":"E♭m","2B":"F♯","3A":"B♭m","3B":"D♭","4A":"Fm","4B":"A♭","5A":"Cm","5B":"E♭","6A":"Gm","6B":"B♭","7A":"Dm","7B":"F","8A":"Am","8B":"C","9A":"Em","9B":"G","10A":"Bm","10B":"D","11A":"F♯m","11B":"A","12A":"D♭m","12B":"E" };
+  const segs = {};
+  const arc = (r1, r2, a1, a2) => {
+    const p = (r, a) => [r * Math.sin(a), -r * Math.cos(a)];
+    const [x1, y1] = p(r2, a1), [x2, y2] = p(r2, a2), [x3, y3] = p(r1, a2), [x4, y4] = p(r1, a1);
+    return `M${x1} ${y1}A${r2} ${r2} 0 0 1 ${x2} ${y2}L${x3} ${y3}A${r1} ${r1} 0 0 0 ${x4} ${y4}Z`;
+  };
+  const el = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+  [["B", 108, 150], ["A", 64, 106]].forEach(([L, r1, r2]) => {
+    for (let n = 1; n <= 12; n++) {
+      const k = n + L, a1 = (n * 30 - 15) * Math.PI / 180 + 0.012, a2 = (n * 30 + 15) * Math.PI / 180 - 0.012;
+      const g = el("g", { class: "seg", tabindex: "0", role: "button", "aria-label": `${k}, ${STD[k]}` });
+      const c = keyColor(k);
+      const path = el("path", { d: arc(r1, r2, a1, a2), fill: c, "fill-opacity": "0.22", stroke: c, "stroke-opacity": "0.55", "stroke-width": "1" });
+      const mid = (a1 + a2) / 2, rm = (r1 + r2) / 2;
+      const tx = el("text", { x: rm * Math.sin(mid), y: -rm * Math.cos(mid) + 1, "text-anchor": "middle", "dominant-baseline": "middle", fill: "#f7ede6" });
+      tx.textContent = k;
+      g.append(path, tx); svg.append(g); segs[k] = { g, path };
+      const pick = () => select(k);
+      g.addEventListener("click", pick);
+      g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+    }
+  });
+  const hub = el("circle", { r: "58", fill: "#150f0c", stroke: "#3a2b24" }); svg.append(hub);
+  const hubTxt = el("text", { y: "-4", "text-anchor": "middle", fill: "#f7ede6", style: "font-size:22px;font-family:'Big Shoulders Display',sans-serif;font-weight:900" }); svg.append(hubTxt);
+  const hubSub = el("text", { y: "16", "text-anchor": "middle", fill: "#b39d91", style: "font-size:10px" }); svg.append(hubSub);
+  function select(k) {
+    const ok = Object.keys(segs).filter(x => compat(k, x));
+    Object.entries(segs).forEach(([x, s]) => {
+      const on = x === k, mix = ok.includes(x);
+      s.path.setAttribute("fill-opacity", on ? "0.95" : mix ? "0.6" : "0.08");
+      s.g.style.opacity = mix || on ? "1" : ".45";
+    });
+    hubTxt.textContent = k; hubSub.textContent = STD[k];
+    const p = $("#picked"); p.innerHTML = "";
+    p.append(document.createTextNode("Mixes with "), mk("b", "", ok.filter(x => x !== k).join(", ")), document.createTextNode(` · ${k} is ${STD[k]}`));
+  }
+  select("8A");
+
+  /* Camelot 101: lessons */
+  const LESSONS = [
+    { tab: "The clock", title: "1. Keys live on a clock", body: "The wheel has 12 numbers, just like a clock. Every song gets a spot on it based on its key. The number tells you where the song sits.", show: () => paint(k => kp(k).n === 8 || kp(k).n === 12 ? .75 : .15), note: "Spots 8 and 12 are lit. Every song lives on one of the 12 spots." },
+    { tab: "Happy & moody", title: "2. Two rings: happy and moody", body: "The outside ring (B) is for happy, bright songs. The inside ring (A) is for moody, deeper songs. So 8B is spot 8, happy. 8A is spot 8, moody.", show: () => paint(k => k.endsWith("B") ? .8 : .1), note: "The outside ring is lit: those are the happy B keys." },
+    { tab: "Neighbors", title: "3. Neighbors are friends", body: "Songs mix best with their neighbors. From any key, you can stay on the same spot, take one step left or right in the same ring, or hop straight in or out to the other ring. Jump across the wheel and the songs sound like they're arguing.", show: () => select("8A"), note: "8A is picked. Its friends light up: 7A, 9A and 8B." },
+    { tab: "Speed matters", title: "4. Speed has to match too", body: "Keys are the notes. BPM is the speed. Two songs in friendly keys still sound messy if one is much faster. Keep the BPM within about 6 and use the tempo slider to line up the beats. Try it in the checker below.", show: () => { select($("#kA").value || "8A"); }, note: "Use the checker below to test keys and speed together." }
+  ];
+  let li = 0;
+  function paint(fn) { Object.entries(segs).forEach(([x, s]) => { const v = fn(x); s.path.setAttribute("fill-opacity", String(v)); s.g.style.opacity = v > .3 ? "1" : ".5"; }); hubTxt.textContent = "Camelot"; hubSub.textContent = "the key clock"; }
+  function showLesson(i) {
+    li = Math.max(0, Math.min(LESSONS.length - 1, i));
+    const L = LESSONS[li], tabs = $("#lessonTabs"); tabs.innerHTML = "";
+    LESSONS.forEach((x, j) => { const b = mk("button", "", x.tab); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(j === li)); b.addEventListener("click", () => showLesson(j)); tabs.append(b); });
+    const box = $("#lesson"); box.innerHTML = "";
+    box.append(mk("h3", "", L.title), mk("p", "", L.body), mk("p", "lesson-note", "👀 " + L.note));
+    $("#lessonPrev").disabled = li === 0; $("#lessonNext").textContent = li === LESSONS.length - 1 ? "Try the checker ↓" : "Next ›";
+    L.show();
+  }
+  $("#lessonPrev").addEventListener("click", () => showLesson(li - 1));
+  $("#lessonNext").addEventListener("click", () => li === LESSONS.length - 1 ? $("#checker").scrollIntoView({ behavior: "smooth", block: "center" }) : showLesson(li + 1));
+
+  /* Camelot 101: will these two mix? */
+  const KEYS = []; for (let n = 1; n <= 12; n++) KEYS.push(n + "A", n + "B");
+  ["#kA", "#kB"].forEach(id => KEYS.forEach(k => { const o = mk("option", "", `${k} · ${STD[k]}`); o.value = k; $(id).append(o); }));
+  $("#kA").value = "8A"; $("#kB").value = "9A";
+  const TIER = {
+    blue: ["🔥🔥 Blue Flame", "Same key and nearly the same speed. A perfect blend."],
+    hot: ["🔥 Still Hot", "Friendly keys and close speeds. This mixes smoothly."],
+    cool: ["🌡️ Cooling Off", "The keys get along, but the speeds are 7–10 BPM apart. Use a quick cut or an echo out instead of a long blend."],
+    drop: ["❄ Heat Drop", "Either the keys clash or the speed jumps more than 10 BPM. It can work as a quick cut, not a long blend."],
+    ice: ["🧊 Ice Cold", "The keys clash and the speed jumps too. Pick a different next song, or use a Bridge Track in between."]
+  };
+  function check() {
+    const a = $("#kA").value, b = $("#kB").value, A = Math.max(60, Math.min(180, +$("#bA").value || 0)), B = Math.max(60, Math.min(180, +$("#bB").value || 0));
+    const d = bdist(A, B), k = compat(a, b), raw = B - A;
+    const tier = a === b && d <= 2 ? "blue" : k && d <= 6 ? "hot" : k && d <= 10 ? "cool" : !k && d > 10 ? "ice" : "drop";
+    const x = kp(a), y = kp(b);
+    const keyWhy = a === b ? "Same key, same spot on the wheel." : !k ? `${a} and ${b} are too far apart on the wheel.` : x.n === y.n ? `Same number, other ring: ${x.l === "A" ? "moody to happy" : "happy to moody"}.` : `One step ${((y.n - x.n + 12) % 12) === 1 ? "clockwise, a little lift" : "counterclockwise, a little cool-down"}.`;
+    const speedWhy = d === 0 ? (raw !== 0 ? "Half time and double time line up perfectly." : "Same speed.") : d <= 6 && Math.abs(raw) > 20 ? `Counts as half or double time, ${d} BPM off.` : `${d} BPM apart${d <= 6 ? ". Nudge the tempo slider to match." : "."}`;
+    const pct = A ? Math.abs(B - A) / A * 100 : 0;
+    const out = $("#checkOut"); out.innerHTML = "";
+    out.className = "check-out t-" + tier;
+    out.append(mk("div", "verdict", TIER[tier][0]), mk("p", "", tier === "drop" ? (k ? "The keys are friends, but the speed jumps more than 10 BPM. Use a quick cut, not a long blend." : "The speeds are close, but the keys clash. Keep the overlap short or echo out of the first song.") : TIER[tier][1]));
+    const ul = mk("ul", ""); [["🎹 Keys", keyWhy], ["⏱️ Speed", speedWhy]].forEach(([h, t]) => { const li2 = mk("li", ""); li2.append(mk("b", "", h + ": "), document.createTextNode(t)); ul.append(li2); }); out.append(ul);
+    if (k && pct >= 5.5 && pct <= 12 && d === Math.abs(raw)) out.append(mk("p", "keylock", `🔒 Matching these speeds means a ${pct.toFixed(1)}% tempo change. Turn on Key Lock, or the song shifts about a semitone and lands around 7 spots away on the wheel.`));
+    paint(z => z === a ? .95 : z === b ? .95 : compat(a, z) ? .45 : .08);
+    hubTxt.textContent = `${a}→${b}`; hubSub.textContent = TIER[tier][0].replace(/^\S+\s/, "");
+  }
+  ["#kA", "#kB", "#bA", "#bB"].forEach(id => $(id).addEventListener("input", check));
+  Object.keys(segs).forEach(k => segs[k].g.addEventListener("click", () => { $("#kA").value = k; if (li === 3 || document.activeElement?.closest?.("#checker")) check(); }));
+  showLesson(0);
+  check(); showLesson(0);
+  document.querySelectorAll("[data-try]").forEach(b => b.addEventListener("click", () => { const [a, A, c, C] = b.dataset.try.split(","); $("#kA").value = a; $("#bA").value = A; $("#kB").value = c; $("#bB").value = C; check(); }));
+
+  /* Quick quiz */
+  const QUIZ = [
+    { q: "Does 8A mix with 9A?", a: ["Yes, they're neighbors", "No, they clash"], c: 0, why: "One step clockwise in the same ring. Neighbors are friends." },
+    { q: "Which ring holds the happy, bright keys?", a: ["The inside ring (A)", "The outside ring (B)"], c: 1, why: "B is the outside ring: happy and bright. A is the moody inside ring." },
+    { q: "8A at 93 BPM into 7A at 115 BPM. What's the problem?", a: ["The keys clash", "The speed jumps too much", "Nothing, it's perfect"], c: 1, why: "The keys are neighbors, but 22 BPM is too big a jump to blend." },
+    { q: "What does Key Lock do?", a: ["Keeps the key the same when you change the tempo", "Stops anyone skipping the song", "Matches the BPM for you"], c: 0, why: "Without it, a 6% tempo change moves a song about 7 spots on the wheel." },
+    { q: "Which is NOT a safe move from 5A?", a: ["5B", "4A", "6A", "11B"], c: 3, why: "The safe moves from 5A are 5A, 4A, 6A and 5B. 11B is across the wheel." }
+  ];
+  let qi = 0, qs = 0;
+  function quiz() {
+    const box = $("#quizBox"); box.innerHTML = "";
+    if (qi >= QUIZ.length) {
+      const pass = qs >= 4, end = mk("div", "quiz-end");
+      end.append(mk("b", "", pass ? "🎓 You've got it!" : `${qs} of ${QUIZ.length}`), mk("p", "", pass ? `${qs} of ${QUIZ.length}. Take the quiz in the app to put the Key Master badge on your DJ page.` : "Get 4 or more right to pass. Flip back through the lessons and try again."));
+      const again = mk("button", "btn", "Take it again"); again.type = "button"; again.addEventListener("click", () => { qi = 0; qs = 0; quiz(); });
+      const go = mk("a", "btn", "Open the app ↗"); go.href = "https://claude.ai/artifact/8XjwuupaDqavuK2U2dDfa1"; go.target = "_blank"; go.rel = "noopener";
+      const row = mk("div", "cta-row"); row.append(again, go); end.append(row); box.append(end); return;
+    }
+    const Q = QUIZ[qi], wrap = mk("div", "quiz-q");
+    wrap.append(mk("span", "note", `Question ${qi + 1} of ${QUIZ.length}`), mk("b", "", Q.q));
+    const opts = mk("div", "quiz-opts");
+    Q.a.forEach((o, j) => { const b = mk("button", "btn", o); b.type = "button"; b.addEventListener("click", () => {
+      const right = j === Q.c; if (right) qs++;
+      opts.querySelectorAll("button").forEach((x, k) => { x.disabled = true; if (k === Q.c) x.classList.add("right"); else if (k === j) x.classList.add("wrong"); });
+      const nx = mk("button", "btn", qi === QUIZ.length - 1 ? "See my score" : "Next question"); nx.type = "button"; nx.addEventListener("click", () => { qi++; quiz(); });
+      wrap.append(mk("p", "quiz-why", (right ? "✅ " : "❌ ") + Q.why), nx); nx.focus();
+    }); opts.append(b); });
+    wrap.append(opts); box.append(wrap);
+  }
+  quiz();
+
+/* ---------- Simmering flames: blue at the base, red at the tips ---------- */
+function simmer(cv, o = {}) {
+  if (!cv || !cv.getContext) return;
+  const ctx = cv.getContext("2d"), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const A = o.alpha ?? 1, STEP = o.step || 18, BTN = !!o.button;
+  let W = 0, H = 0, T = [], C = [], seen = true, raf = 0, io = null, ro = null;
+  let seed = o.seed || 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  function build() {
+    T = []; C = []; const n = Math.max(3, Math.ceil(W / STEP));
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i <= n; i++) T.push({ x: i * (W / n) + (rnd() - .5) * STEP * .6, w: STEP * (1.6 + rnd() * 1.4) * (pass ? .85 : 1), hf: (BTN ? .5 + .48 * rnd() : .38 + .55 * rnd()) * (pass ? .78 : 1), lean: (rnd() - .5) * .35, ph: rnd() * 6.28, sp: .9 + rnd() * 1.6 });
+    for (let i = 0; i <= n; i++) C.push({ x: i * (W / n) + (rnd() - .5) * STEP * .5, w: STEP * 1.1, hf: .16 + .22 * rnd(), ph: rnd() * 6.28, sp: 1.4 + rnd() * 1.4 });
+  }
+  function size() {
+    const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+    if (!r.width || !r.height) return;
+    W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0); build();
+  }
+  function tongue(x, w, h, lean, core) {
+    const g = ctx.createLinearGradient(0, H, 0, H - h);
+    if (core) { g.addColorStop(0, `rgba(255,252,225,${.9 * A})`); g.addColorStop(.3, `rgba(255,226,110,${.7 * A})`); g.addColorStop(1, "rgba(255,190,60,0)"); }
+    else { g.addColorStop(0, `rgba(255,236,140,${.85 * A})`); g.addColorStop(.25, `rgba(255,205,60,${.75 * A})`); g.addColorStop(.48, `rgba(255,150,25,${.7 * A})`); g.addColorStop(.7, `rgba(255,98,12,${.55 * A})`); g.addColorStop(.88, `rgba(235,62,8,${.28 * A})`); g.addColorStop(1, "rgba(220,50,0,0)"); }
+    ctx.fillStyle = g; ctx.beginPath();
+    const tx = x + lean, ty = H - h;
+    ctx.moveTo(x - w / 2, H + 2);
+    ctx.bezierCurveTo(x - w * .55, H - h * .35, tx - w * .35 + lean * .2, H - h * .7, tx, ty);
+    ctx.bezierCurveTo(tx + w * .25 + lean * .2, H - h * .62, x + w * .6, H - h * .3, x + w / 2, H + 2);
+    ctx.closePath(); ctx.fill();
+  }
+  function draw(t) {
+    ctx.clearRect(0, 0, W, H);
+    const bg = ctx.createLinearGradient(0, H, 0, H * .4);
+    const pulse = .85 + .15 * Math.sin(t * 1.3);
+    bg.addColorStop(0, `rgba(255,190,60,${.5 * A * pulse})`); bg.addColorStop(.5, `rgba(255,120,20,${.15 * A})`); bg.addColorStop(1, "rgba(255,90,0,0)");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    for (const f of T) {
+      const roll = Math.sin((f.x / Math.max(W, 1)) * 9.4 - t * 2.4);   // crest travels left to right
+      const flick = .74 + .16 * roll + .1 * Math.sin(t * f.sp * 2.1 + f.ph) + .06 * Math.sin(t * f.sp * 5.3 + f.ph * 1.7);
+      const h = H * f.hf * flick, sway = (.14 + .08 * Math.sin(t * .9 + f.ph)) * f.w + Math.max(0, roll) * f.w * .25 + f.lean * h * .5;
+      tongue(f.x + Math.sin(t * .6 + f.ph) * 1.5, f.w, h, sway, false);
+    }
+    for (const c of C) tongue(c.x, c.w, H * c.hf * (.85 + .15 * Math.sin(t * c.sp * 2.6 + c.ph)), Math.sin(t * 1.2 + c.ph) * 4, true);
+  }
+  function loop(now) {
+    if (!cv.isConnected) { stop(); return; }
+    raf = 0; if (!seen || document.hidden) return;
+    draw(now / 1000); raf = requestAnimationFrame(loop);
+  }
+  function start() { if (!raf && !reduce) raf = requestAnimationFrame(loop); }
+  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; io?.disconnect(); ro?.disconnect(); document.removeEventListener("visibilitychange", vis); }
+  const vis = () => { if (!document.hidden) start(); };
+  size(); draw(1.7);
+  if (reduce) return;
+  ro = new ResizeObserver(() => { size(); draw(performance.now() / 1000); }); ro.observe(cv);
+  io = new IntersectionObserver(es => { seen = es.some(e => e.isIntersecting); if (seen) start(); }); io.observe(cv);
+  document.addEventListener("visibilitychange", vis);
+  start();
+}
+/* set every main button on fire, including ones added later */
+let igniteQ = false;
+function igniteButtons() {
+  igniteQ = false;
+  document.querySelectorAll(".btn.fire.primary").forEach(b => {
+    if (b.querySelector(":scope > canvas.btn-flames")) return;
+    const cv = document.createElement("canvas"); cv.className = "btn-flames"; cv.setAttribute("aria-hidden", "true");
+    b.prepend(cv); requestAnimationFrame(() => simmer(cv, { alpha: 1.3, step: 8, seed: 1 + Math.floor(Math.random() * 99999), button: true }));
+  });
+}
+new MutationObserver(() => { if (!igniteQ) { igniteQ = true; requestAnimationFrame(igniteButtons); } }).observe(document.body, { childList: true, subtree: true });
+igniteButtons();
+
+})();
+</script>
+
+</html>
